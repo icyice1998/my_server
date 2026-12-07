@@ -1,0 +1,25 @@
+{
+  "voice": "bm_george",
+  "speed": 1.0,
+  "scenes": [
+    {"id": "hook", "sentences": [
+      {"say": "The Tommy gun was built to win World War One.", "captions": ["The Tommy gun was built", "to win World War One."]},
+      {"say": "It arrived too late.", "captions": ["It arrived too late."]}
+    ]},
+    {"id": "idea", "sentences": [
+      {"say": "One. In nineteen sixteen, retired Army officer John Thompson wanted a trench broom:", "captions": ["One. In 1916,", "retired Army officer", "John Thompson", "wanted a \"trench broom\":"]},
+      {"say": "a light gun to sweep enemy trenches.", "captions": ["a light gun", "to sweep enemy trenches."]}
+    ]},
+    {"id": "lock", "sentences": [
+      {"say": "Two. His team used a lock patented by Navy officer John Blish.", "captions": ["Two. His team used a lock", "patented by Navy officer", "John Blish."]},
+      {"say": "The first prototypes were ready in nineteen eighteen, just as the war ended.", "captions": ["The first prototypes", "were ready in 1918,", "just as the war ended."]}
+    ]},
+    {"id": "sales", "sentences": [
+      {"say": "Three. Colt built fifteen thousand in nineteen twenty-one.", "captions": ["Three. Colt built", "15,000 in 1921."]},
+      {"say": "Armies passed, but police and Prohibition gangsters bought them.", "captions": ["Armies passed,", "but police", "and Prohibition gangsters", "bought them."]}
+    ]},
+    {"id": "outro", "sentences": [
+      {"say": "Then World War Two came, and the Tommy gun finally went to war.", "captions": ["Then World War Two came,", "and the Tommy gun", "finally went to war."]}
+    ]}
+  ]
+}
