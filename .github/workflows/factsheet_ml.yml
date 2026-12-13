@@ -4,6 +4,10 @@ name: Factsheet ML
 # retrains the 12-month "beats the index" model and stores everything on Google Drive (folder FactsheetML).
 # Prices for labels come from market/data, kept fresh by market_data.yml. Nothing is committed to the repo.
 on:
+  # Feature branches: a full run when the factsheet code changes, so a model can be checked before merging
+  push:
+    branches: ['claude/**']
+    paths: ['factsheet/**', '.github/workflows/factsheet_ml.yml']
   workflow_dispatch:
     inputs:
       symbols:
@@ -58,10 +62,13 @@ jobs:
           fi
 
       - name: Fetch, analyse, train, upload
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+          SKIP_FETCH: ${{ inputs.skip_fetch }}
         run: |
           args=""
-          [ -n "${{ inputs.symbols }}" ] && args="$args --symbols ${{ inputs.symbols }}"
-          [ "${{ inputs.skip_fetch }}" = "true" ] && args="$args --skip-fetch"
+          [ -n "$SYMBOLS" ] && args="$args --symbols $SYMBOLS"
+          [ "$SKIP_FETCH" = "true" ] && args="$args --skip-fetch"
           python -m fsa.run $args
 
       - name: Summary
@@ -71,6 +78,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: factsheet-latest
-          path: factsheet/work/latest/
+          name: factsheet-work
+          path: |
+            factsheet/work/latest/
+            factsheet/work/archive/
           retention-days: 30
