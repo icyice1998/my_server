@@ -39,3 +39,6 @@ Thumbs.db
 .env
 .env.local
 
+
+# Factsheet ML working data (lives on Google Drive)
+factsheet/work/
