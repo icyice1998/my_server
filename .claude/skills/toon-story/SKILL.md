@@ -22,20 +22,10 @@ node render.mjs --out $OUT     # $OUT/kept-going.mp4, 1080x1920, 24 fps, about a
 | `story-kept-going.js` | Scene list `[start, end, draw]`, poses, title, closing caption |
 | `music-kept-going.mjs` | Chords, melody and sound effects, at 80 bpm (one bar = 3 s) |
 
-## "Old object" stories (faceless round-headed characters)
+## Related skills
 
-| Story | Files | Look |
-|---|---|---|
-| Just an Old Axe, 40 s | `story-old-axe.js`, `music-old-axe.mjs` | Name tags, big captions, action flashback |
-| Who Cut the Rope?, 44 s | `story-cut-rope.js`, `music-cut-rope.mjs` | Speech bubbles, cold and warm light, quiet twist |
-
-Render with `--story old-axe` or `--story cut-rope`, using that story's music script.
-`doll.js` holds the characters (`doll`), props, captions (`sub`, `bubble`) and sets;
-`synth.mjs` holds the instruments, effects and mastering shared by both scores.
-
-Structure: a child finds a damaged object and asks about it, flashback, the damage is
-explained at the climax, back to the present, and one last line changes its meaning.
-Show the finished picture on frame 0 (no fade-in), since it becomes the thumbnail.
+`/toon-action` and `/toon-twist` use faceless round-headed characters. Their code is also
+in this `scripts/` folder (`doll.js`, `synth.mjs` and the story files), so keep the folder in place.
 
 ## Make a new story
 
