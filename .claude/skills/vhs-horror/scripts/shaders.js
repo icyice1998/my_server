@@ -4,10 +4,12 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
 
 export const VERT = `
-uniform float uMirror,uTilt; uniform int uMat; varying vec3 vW,vN,vL; varying vec2 vUv;
+uniform float uMirror,uTilt,uHang; uniform int uMat; varying vec3 vW,vN,vL; varying vec2 vUv;
 void main(){ vUv=uv; vL=position; vec3 P=position;
  if(uMat==8&&uTilt!=0.){ float a=uTilt*smoothstep(.17,.02,P.y),d=min(P.y-.12,0.); P.x-=sin(a)*d; P.y+=(cos(a)-1.)*d; } // hair keeps hanging down
- vec4 w=modelMatrix*vec4(P,1.); vW=w.xyz;
+ vec4 w=modelMatrix*vec4(P,1.);
+ if(uMat==8&&uHang>0.){ vec4 h=modelMatrix*vec4(P.x,max(P.y,.17),P.z,1.); h.y-=max(.17-P.y,0.); w=mix(w,h,uHang); } // gravity when the body is not upright
+ vW=w.xyz;
  vN=mat3(modelMatrix)*normal; if(uMirror>.5) w.y=-w.y; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 // one uber shader for the whole set; uMat picks the surface
@@ -61,6 +63,8 @@ void main(){
   alb*=1.-.22*(1.-smoothstep(.10,.16,length(q))); alb*=mix(.28,1.,smoothstep(.15,1.,vL.y+.35*n));
   float st=smoothstep(.50,.64,fbm(vL.xy*3.2+11.)+.10*smoothstep(1.6,1.2,vL.y)); alb=mix(alb,vec3(.13,.065,.05),st*.85); spec=.03;
  } else if(uMat==8){ alb=vec3(.014)*(.4+1.2*h1(floor(vL.xz*90.))); spec=.10; gl=30.; }
+ else if(uMat==9){ alb=vec3(0.); em=texture2D(uMap,vUv).rgb*uEmit; }
+ else if(uMat==10){ float n=fbm(vL.xz*4.+vL.y*3.); alb=uCol*(.62+.55*n); alb=mix(alb,vec3(.13,.06,.045),.8*smoothstep(.56,.68,fbm(vL.xz*3.1+uCol.xy*9.+vL.y))); spec=.02; }
  vec3 col=em;
  float ao=1.; if(uMat<=2){ float w=1.35-abs(vW.x); float e=uMat==0?min(vW.y,2.7-vW.y):w; ao=.35+.65*smoothstep(0.,.55,e);
   if(uMat==1) ao*=1.-.75*(1.-smoothstep(.1,.55,length(vW.xz-vec2(uFigX,uFigZ)))); }

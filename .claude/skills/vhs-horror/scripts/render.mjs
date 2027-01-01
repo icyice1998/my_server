@@ -1,4 +1,4 @@
-// node render.mjs --out DIR [--portrait] [--stills 3,8.4,36] [--workers 4]
+// node render.mjs --out DIR [--story bed] [--portrait] [--stills 3,8.4,36] [--workers 4]
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { createRequire } from 'module';
 import { FPS, DUR } from './timeline.js';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, path.normaliz
   r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'text/javascript' }); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
 await new Promise(r => srv.on('listening', r));
 const launch = async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
-  p.setDefaultTimeout(180000); p.on('console', m => m.type() === 'error' && console.error(m.text())); p.on('pageerror', e => console.error(e)); await p.goto(`http://127.0.0.1:${srv.address().port}/?w=${w}&h=${h}`); await p.waitForFunction('window.ready'); await p.evaluate(() => document.fonts.ready.then(() => 0)); return [b, p]; };
+  p.setDefaultTimeout(180000); p.on('console', m => m.type() === 'error' && console.error(m.text())); p.on('pageerror', e => console.error(e)); await p.goto(`http://127.0.0.1:${srv.address().port}/?w=${w}&h=${h}&story=${opt('--story', '')}`); await p.waitForFunction('window.ready'); await p.evaluate(() => document.fonts.ready.then(() => 0)); return [b, p]; };
 const shot = async (p, f) => Buffer.from((await p.evaluate(f => renderFrame(f), f)).split(',')[1], 'base64');
 if (a.includes('--stills')) { const [b, p] = await launch(); for (const s of opt('--stills').split(',')) { const t0 = Date.now(); fs.writeFileSync(`${out}/still_${tag}_${s.padStart(5, '0')}.jpg`, await shot(p, Math.round(s * FPS))); console.log(s, Date.now() - t0, 'ms'); } await b.close(); }
 else { const n = FPS * DUR, k = +opt('--workers', 4), parts = []; let done = 0; // every frame is a pure function of its number, so chunks can render in parallel

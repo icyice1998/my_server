@@ -1,14 +1,6 @@
-// node audio.mjs out/audio.wav  - the whole soundtrack is synthesized, no samples
-import fs from 'fs'; import * as T from './timeline.js';
-const { B, DUR, ss, clamp, mix, glitch, power } = T, SR = 48000, N = SR * DUR, TAU = 2 * Math.PI;
-const L = new Float32Array(N), R = new Float32Array(N), send = new Float32Array(N);
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
-// add a generator g(t since start, sample) at time t0; pan -1..1; rv = reverb send
-const put = (t0, len, g, pan = 0, rv = .3) => { const a = Math.round(t0 * SR), l = Math.cos((pan + 1) * Math.PI / 4) * 1.41, r = Math.sin((pan + 1) * Math.PI / 4) * 1.41;
-  for (let i = 0; i < len * SR; i++) { const k = a + i; if (k < 0 || k >= N) continue; const v = g(i / SR, i); L[k] += v * l; R[k] += v * r; send[k] += v * rv; } };
-const svf = () => { let lo = 0, bd = 0; return (x, f, q = .7, m = 'lp') => { const F = 2 * Math.sin(Math.PI * Math.min(f, 7500) / SR); let hi; for (let k = 0; k < 2; k++) { hi = x - lo - bd / q; bd += F * hi * .5; lo += F * bd * .5; } return m === 'lp' ? lo : m === 'bp' ? bd : hi; }; };
-const env = (t, a, d) => t < a ? t / a : Math.exp(-(t - a) / d);
-
+// node audio.mjs out/audio.wav  - story 1, all synthesized, no samples
+import * as T from './timeline.js'; import { SR, TAU, rnd, put, svf, env, finish } from './synth.mjs';
+const { B, DUR, ss, clamp, mix, glitch, power } = T;
 // --- beds: tape hiss, camcorder motor, room tone, mains hum ---
 { const f1 = svf(), f2 = svf(), f3 = svf(); let hum = 1; put(0, DUR, (_, i) => { const t = i / SR, n = rnd(), blue = T.isBlue(t) ? .4 : 1; hum += (power(t) - hum) * .002;
     return blue * (f1(n, 3800, .6, 'hp') * .008 + f2(n, 150, .8) * .20 + f3(n, 620 + 90 * Math.sin(t * .5), 5, 'bp') * .008 + .004 * Math.sin(TAU * 3150 * t) * .4
@@ -42,10 +34,4 @@ boom(B.lights, 1.3, 95, 1.1); stab(B.lights, 1.5, 277, 2.6); boom(B.lunge, .8);
 // --- deck mechanics: PLAY clunk, STOP clunk ---
 for (const [t0, a] of [[.12, 1], [.3, .6], [B.end + .02, 1.1], [B.end + .2, .6]]) { const f = svf(); put(t0, .2, t => (f(rnd(), 900, 1.4, 'bp') * .5 + Math.sin(TAU * 95 * t) * .5) * env(t, .001, .022) * a, 0, 0); }
 
-// --- corridor reverb: 8-line feedback delay network, hard-cut when the tape stops ---
-{ const D = [1687, 1999, 2311, 2741, 3167, 3623, 4127, 4691].map(n => new Float32Array(n)), lp = new Float32Array(8), x = new Float32Array(8);
-  for (let i = 0; i < N; i++) { let sum = 0; for (let k = 0; k < 8; k++) { const d = D[k], v = d[i % d.length]; lp[k] += (v - lp[k]) * .42; x[k] = lp[k]; sum += lp[k]; } sum *= .25; const g = i / SR < B.end ? 1 : 0; for (let k = 0; k < 8; k++) D[k][i % D[k].length] = (x[k] - sum) * .87 + send[i] * .5; L[i] += g * (x[0] + x[2] + x[4] + x[6]) * .32; R[i] += g * (x[1] + x[3] + x[5] + x[7]) * .32; } }
-// master: cheap-mic band limit, soft clip, normalise
-const out = Buffer.alloc(44 + N * 4); let pk = 0; for (const c of [L, R]) { const f = svf(), h = svf(); for (let i = 0; i < N; i++) { c[i] = Math.tanh(f(h(c[i] * 1.35, 28, .7, 'hp'), 7400, .7)); pk = Math.max(pk, Math.abs(c[i])); } }
-out.write('RIFF', 0); out.writeUInt32LE(36 + N * 4, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(2, 22); out.writeUInt32LE(SR, 24); out.writeUInt32LE(SR * 4, 28); out.writeUInt16LE(4, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(N * 4, 40);
-for (let i = 0; i < N; i++) { out.writeInt16LE(Math.round(L[i] / pk * 29000), 44 + i * 4); out.writeInt16LE(Math.round(R[i] / pk * 29000), 46 + i * 4); } fs.writeFileSync(process.argv[2], out); console.log('peak before normalise', pk.toFixed(2));
+finish(B.end, process.argv[2]);

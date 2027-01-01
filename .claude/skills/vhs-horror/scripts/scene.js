@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import * as T from './timeline.js';
 import { VERT, FRAG, QUAD, BLUR, TONE, POST } from './shaders.js';
+const q = new URLSearchParams(location.search), T = await import(q.get('story') === 'bed' ? './timeline-bed.js' : './timeline.js'), BED = T.STORY === 'bed';
 const { B, TEXT, mix, ss, clamp, vnoise, hash } = T;
 
-const q = new URLSearchParams(location.search), W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+const W = +q.get('w') || 1920, H = +q.get('h') || 1080;
 const portrait = H > W, K = Math.min(W, H) / 1080, SW = Math.round(W * .5), SH = Math.round(H * .5);
 const R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); R.setSize(W, H, false); document.body.append(R.domElement);
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -14,7 +14,7 @@ const rtMain = rt(SW, SH), rtRefl = rt(SW >> 1, SH >> 1), rtA = rt(SW >> 2, SH >
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), arr = n => Array.from({ length: n }, () => v3());
 const S = { uCam: { value: v3() }, uFwd: { value: v3() }, uRefl: { value: rtRefl.texture }, uRes: { value: new THREE.Vector2(SW, SH) },
   uLP: { value: arr(7) }, uLC: { value: arr(7) }, uTorch: { value: 0 }, uTC: { value: v3() }, uIR: { value: 0 },
-  uFigZ: { value: 99 }, uFigX: { value: 0 }, uMirror: { value: 0 }, uMouth: { value: 0 }, uTilt: { value: 0 } };
+  uFigZ: { value: 99 }, uFigX: { value: 0 }, uMirror: { value: 0 }, uMouth: { value: 0 }, uTilt: { value: 0 }, uHang: { value: 0 } };
 const mat = (id, col = [1, 1, 1], o = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
   uniforms: { ...S, uMat: { value: id }, uCol: { value: v3(...col) }, uEmit: { value: v3(...(o.emit || [0, 0, 0])) }, uMap: { value: o.map || null }, uFace: { value: o.face || 0 } } });
 const scene = new THREE.Scene();
@@ -65,6 +65,9 @@ add(plane(1.9, 2.25), mat(4, [.10, .12, .11]), 0, 1.12, END + .02);
 const moon = mat(5, [0, 0, 0], { emit: [.16, .34, .55] });
 for (const s of [-1, 1]) { add(plane(.3, .62), moon, s * .42, 1.5, END + .04); add(box(.02, .62, .02), dark, s * .42, 1.5, END + .06); add(box(.3, .02, .02), dark, s * .42, 1.5, END + .06); }
 
+// wall behind the operator
+add(plane(2 * X, HT), mat(0), 0, HT / 2, 3.98); add(plane(1.9, 2.25), mat(4, [.10, .12, .11]), 0, 1.12, 3.95);
+
 // ceiling lamps
 const LZ = [-2.6, -7.9, -13.2, -18.6, -24.2], LK = [1, 1, .8, .9, .7], tubes = LZ.map((z, i) => {
   const g = new THREE.Group(); g.position.set(0, HT - .06, z); scene.add(g); add(box(.3, .06, 1.2), dark, 0, 0, 0, g);
@@ -72,7 +75,7 @@ const LZ = [-2.6, -7.9, -13.2, -18.6, -24.2], LK = [1, 1, .8, .9, .7], tubes = L
   for (const s of [-.07, .07]) { const t = add(new THREE.CylinderGeometry(.018, .018, 1.1, 8), m, s, -.05, 0, g); t.rotation.x = Math.PI / 2; } return m; });
 
 // gurney against the left wall
-{ const g = new THREE.Group(); g.position.set(-.92, 0, -6.1); g.rotation.y = .06; scene.add(g);
+{ const g = new THREE.Group(); if (BED) g.position.set(.12, 0, -11.95); else { g.position.set(-.92, 0, -6.1); g.rotation.y = .06; } scene.add(g);
   add(box(.6, .1, 1.75), mat(4, [.32, .34, .29]), 0, .78, 0, g); add(box(.62, .04, 1.8), metal, 0, .7, 0, g); add(box(.5, .1, .32), mat(4, [.42, .42, .36]), 0, .87, -.66, g);
   add(box(.02, .42, .9), mat(7, [.38, .39, .33]), .31, .55, .2, g);
   for (const x of [-.26, .26]) for (const z of [-.75, .75]) { rod([x, .7, z], [x * .9, .1, z], .016, metal, g); const w = add(new THREE.CylinderGeometry(.06, .06, .03, 14), dark, x * .9, .06, z, g); w.rotation.z = Math.PI / 2; }
@@ -87,6 +90,33 @@ const chair = new THREE.Group(); scene.add(chair);
     const f = add(new THREE.TorusGeometry(.075, .014, 6, 18), dark, s * .85, .09, .4, chair); f.rotation.y = Math.PI / 2;
     rod([s * .8, .48, -.22], [s * .8, 1, -.3], .013, metal, chair); rod([s * .8, 1, -.3], [s * .8, 1, -.42], .016, blk, chair); rod([s * .8, .72, -.24], [s * .8, .72, .2], .018, blk, chair); rod([s * .8, .72, .2], [s * .8, .15, .46], .011, metal, chair); add(box(.17, .015, .14), metal, s * .45, .14, .52, chair); }
   add(box(.48, .04, .44), blk, 0, .48, 0, chair); add(box(.48, .46, .025), blk, 0, .76, -.26, chair).rotation.x = -.13; }
+
+// ---------- story 2: covered body, fallen sheet, heart monitor ----------
+let sheets, screenT, sctx, screenM;
+if (BED) {
+  const bump = (x, z, cx, cz, rx, rz, p = 4) => Math.exp(-(Math.abs((x - cx) / rx) ** p + Math.abs((z - cz) / rz) ** p));
+  const cloth = (w, l, h, c = [.50, .53, .47]) => { const g = new THREE.PlaneGeometry(w, l, 110, 200); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, h(p.getX(i), p.getZ(i))); g.computeVertexNormals(); const m = add(g, mat(10, c), 0, 0, 0); m.visible = false; return m; };
+  const edge = (x, z, top) => { const d = Math.max(Math.abs(x) - .31, 0) + Math.max(z - .9, 0), f = .025 * Math.sin(z * 23 + 3 * Math.sin(z * 5)) + .02 * Math.sin(x * 31 + z * 4); return top - Math.min(d * 3.2, .5) + f * clamp(d * 9) + .006 * Math.sin(x * 40 + z * 17); };
+  const legs = (x, z) => .13 * (bump(x, z, -.1, .35, .085, .55) + bump(x, z, .1, .35, .085, .55)) + .17 * (bump(x, z, -.1, .82, .07, .07) + bump(x, z, .1, .82, .07, .07));
+  sheets = { lying: cloth(.98, 1.95, (x, z) => edge(x, z, .86) + legs(x, z) * .8 + .22 * bump(x, z, 0, -.25, .22, .36) + .27 * bump(x, z, 0, -.73, .095, .115, 3)),
+    sitting: cloth(.98, 1.95, (x, z) => edge(x, z, .86) + legs(x, z)),
+    empty: cloth(1.3, 1.0, (x, z) => { const r = Math.hypot(x / .6, z / .45); return .012 + .20 * Math.exp(-r * r * 2.2) * (1 + .5 * Math.sin(x * 14 + 4 * Math.sin(z * 9)) + .35 * Math.sin(z * 19 + x * 7)) * (r < 1.1 ? 1 : 0) - .05 * ss(.7, 1.1, r); }, [.80, .84, .76]) };
+  { // the sitting body: head and shoulders under the sheet, as a draped surface of revolution
+    const prof = [[.34, .80], [.315, .92], [.285, 1.06], [.262, 1.2], [.25, 1.32], [.235, 1.40], [.19, 1.455], [.128, 1.495], [.112, 1.54], [.116, 1.60], [.108, 1.67], [.078, 1.725], [.035, 1.752], [.001, 1.757]].map(p => new THREE.Vector2(...p));
+    const g = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(90), 120), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), lo = clamp((1.47 - y) / .6), head = ss(1.45, 1.52, y), f = 1 + lo * (.07 * Math.sin(a * 8 + y * 3) + .045 * Math.sin(a * 15 - y * 5)) + .02 * Math.sin(a * 5 + y * 22);
+      const eye = head * .022 * (Math.exp(-(((Math.abs(x) - .04) / .022) ** 2) - (((y - 1.625) / .022) ** 2)) + 1.1 * Math.exp(-((x / .02) ** 2) - (((y - 1.555) / .024) ** 2))) * (z > 0 ? 1 : 0); // sheet sucked into eyes and mouth
+      p.setXYZ(i, x * f + .03 * head, y - .02 * head * Math.abs(z) * 4, z * f * mix(.66, 1.02, head) - eye + .035 * head); }
+    g.computeVertexNormals(); add(g, mat(10, [.50, .53, .47]), 0, 0, -.40, sheets.sitting); }
+  for (const k of ['lying', 'sitting']) sheets[k].position.set(.12, 0, -11.95); sheets.empty.position.set(-.55, 0, -10.75); sheets.empty.rotation.y = .5;
+  const g = new THREE.Group(); g.position.set(.92, 0, -11.9); g.rotation.y = -.5; scene.add(g); rod([0, .05, 0], [0, 1.2, 0], .02, metal, g); add(box(.42, .04, .36), dark, 0, .06, 0, g);
+  add(box(.44, .34, .24), mat(4, [.34, .35, .30]), 0, 1.35, 0, g); const c = document.createElement('canvas'); c.width = 384; c.height = 272; sctx = c.getContext('2d'); screenT = new THREE.CanvasTexture(c);
+  screenM = mat(9, [1, 1, 1], { map: screenT, emit: [2.2, 2.2, 2.2] }); add(plane(.36, .255), screenM, 0, 1.36, .122, g); rod([-.15, 1.25, .1], [-.62, .95, .1], .005, dark, g); rod([-.1, 1.22, .1], [-.6, .98, -.2], .005, dark, g);
+}
+function drawScreen(t) { const c = sctx; c.fillStyle = '#020604'; c.fillRect(0, 0, 384, 272); if (T.screenOn(t)) { c.strokeStyle = '#0c2a1a'; c.lineWidth = 1; for (let i = 0; i < 384; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 272); c.moveTo(0, i); c.lineTo(384, i); c.stroke(); }
+    c.strokeStyle = '#4dffa0'; c.lineWidth = 5; c.beginPath(); for (let x = 0; x <= 270; x++) { const y = 130 - 85 * T.ecg(t - (270 - x) / 270 * 2.6); x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    const fl = T.flatline(t), n = T.beats.filter(b => b <= t), hr = fl ? 0 : n.length > 1 ? Math.round(60 / (n.at(-1) - n.at(-2))) : 62; c.textAlign = 'right'; c.font = 'bold 62px Liberation Sans'; c.fillStyle = fl ? (t % .6 < .35 ? '#ff4030' : '#300805') : '#4dffa0'; c.fillText(hr, 376, 84); c.fillStyle = '#54c8ff'; c.font = 'bold 42px Liberation Sans'; c.fillText(fl ? '--' : 97, 376, 170);
+    c.textAlign = 'left'; if (fl) { c.fillStyle = '#ff4030'; c.font = 'bold 34px Liberation Sans'; c.fillText('ASYSTOLE', 16, 244); } } screenT.needsUpdate = true; }
 
 // ---------- the patient ----------
 const fig = new THREE.Group(); scene.add(fig);
@@ -133,7 +163,7 @@ function osd(t, f, zoom) {
   ox.strokeStyle = 'rgba(244,244,238,.5)'; ox.lineWidth = 2 * K; const x = W / 2, y = H / 2, a = 9 * K, b = 24 * K; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ox.beginPath(); ox.moveTo(x + i * a, y + j * a); ox.lineTo(x + i * b, y + j * b); ox.stroke(); }
 }
 const pulse = (t, c, w) => 1 - ss(0, w, Math.abs(t - c));
-const af = t => Math.max(pulse(t, 11.9, .45), pulse(t, 14, .45), pulse(t, B.night + .25, .6), pulse(t, 33.25, .5), pulse(t, B.lights + .2, .35), pulse(t, 41.5, .35), 0);
+const af = t => BED ? Math.max(...T.afTimes.map(([c, w]) => pulse(t, c, w))) : Math.max(pulse(t, 11.9, .45), pulse(t, 14, .45), pulse(t, B.night + .25, .6), pulse(t, 33.25, .5), pulse(t, B.lights + .2, .35), pulse(t, 41.5, .35), 0);
 
 // ---------- post chain ----------
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(); quad.frustumCulled = false; qs.add(quad);
@@ -148,22 +178,29 @@ const cam = new THREE.PerspectiveCamera(60, W / H, .04, 60);
 window.renderFrame = f => {
   const t = f / T.FPS, night = T.isNight(t), pw = T.power(t), g = T.glitch(t), z = -T.walk(t), ph = T.stepPhase(t) * Math.PI;
   // camera operator
-  const fear = ss(20, 42, t), run = ss(B.lights + .4, 38.9, t) * (1 - ss(41, 42, t)), amp = mix(.022, .05, run);
+  const fear = ss(20, 42, t), run = ss(B.lights + .4, 38.9, t) * (1 - ss(41, 42, t)), amp = BED ? .022 : mix(.022, .05, run);
   let yaw = .035 * vnoise(t * .7) + .012 * vnoise(t * 2.9), pitch = -.045 + .022 * vnoise(t * .8 + 40) + .01 * vnoise(t * 3.3 + 9), roll = .018 * vnoise(t * .6 + 80) + .012 * Math.sin(ph) * (1 + 2 * run);
   yaw += -.66 * ss(B.bell + .25, B.bell + .8, t) * (1 - ss(B.turn, B.turn + .35, t)) + .38 * pulse(t, 2.0, .9) * .5; yaw += .10 * Math.sin((t - 19.2) * 1.5) * ss(18.8, 19.6, t) * (1 - ss(22.6, 23.6, t));
   const sh = .004 + .010 * fear + .03 * (t > B.lights ? pulse(t, B.lights + .15, .6) : 0) + (t > B.lunge ? .035 : 0); yaw += sh * vnoise(t * 11); pitch += sh * vnoise(t * 12 + 30);
   pitch += .07 * ss(33.3, 34.2, t) * (1 - ss(B.lights + .3, 39, t)) + .10 * ss(B.lunge + .4, B.lunge + .8, t);
-  const zoom = lerpKeysZoom(t); cam.fov = 2 * Math.atan(Math.tan((portrait ? 84 : 56) * Math.PI / 360) / zoom) * 180 / Math.PI; cam.updateProjectionMatrix();
-  cam.position.set(.04 * Math.sin(ph) + .05 * vnoise(t * .4 + 3), 1.56 + amp * Math.abs(Math.sin(ph)), z); cam.rotation.set(pitch, yaw, roll, 'YXZ'); cam.updateMatrixWorld();
+  const d = BED ? T.direct(t) : null;
+  if (d) { const s = .004 + .012 * ss(15, 38, t) + (t > B.lunge && t < B.fall + .3 ? .03 : 0), still = t > B.fall + .4 ? .25 : 1;
+    yaw = d.yaw + (.03 * vnoise(t * .7) + .01 * vnoise(t * 2.9) + s * vnoise(t * 11)) * still; pitch = d.pitch + (.02 * vnoise(t * .8 + 40) + .009 * vnoise(t * 3.3 + 9) + s * vnoise(t * 12 + 30)) * still; roll = d.roll + .016 * vnoise(t * .6 + 80) * still + (t < B.fall ? .012 * Math.sin(ph) : 0); }
+  const zoom = d ? d.zoom : lerpKeysZoom(t); cam.fov = 2 * Math.atan(Math.tan((portrait ? 84 : 56) * Math.PI / 360) / zoom) * 180 / Math.PI; cam.updateProjectionMatrix();
+  cam.position.set(.04 * Math.sin(ph) + .05 * vnoise(t * .4 + 3), (d ? d.y : 1.56) + (d && t > B.fall ? 0 : amp * Math.abs(Math.sin(ph))), z); cam.rotation.set(pitch, yaw, roll, 'YXZ'); cam.updateMatrixWorld();
   S.uCam.value.copy(cam.position); cam.getWorldDirection(S.uFwd.value);
   // lights
   LZ.forEach((lz, i) => { const fl = i === 1 ? .75 + .35 * vnoise(t * 17) * (hash(Math.floor(t * 9)) > .6 ? 1 : .15) : 1, I = pw * LK[i] * fl; S.uLP.value[i].set(0, 2.5, lz); S.uLC.value[i].set(.62, 1, .72).multiplyScalar(1.5 * I); tubes[i].uniforms.uEmit.value.set(.75, 1, .8).multiplyScalar(4.5 * I + .01); });
   S.uLP.value[5].set(0, 1.5, END + .7); S.uLC.value[5].set(.22, .5, .9).multiplyScalar(1.7);
-  const call = t > B.bell && t < B.night ? (t - B.bell) % .9 < .5 ? 1 : .06 : 0; S.uLP.value[6].set(1.16, 2.2, -10.9); S.uLC.value[6].set(1, .09, .05).multiplyScalar(.85 * call); bellLamp.uniforms.uEmit.value.set(3.2, .3, .15).multiplyScalar(call);
-  S.uIR.value = night ? 1 : 0; S.uTorch.value = night ? 1 : t > B.lights ? mix(.5, 1.5, ss(B.lunge, B.lunge + .3, t)) : mix(.3, 2.0, ss(B.blackout, B.blackout + .8, t)); S.uTC.value.set(...(night ? [2.6, 2.6, 2.6] : [1, .92, .74]));
+  const call = !BED && t > B.bell && t < B.night ? (t - B.bell) % .9 < .5 ? 1 : .06 : 0; S.uLP.value[6].set(1.16, 2.2, -10.9); S.uLC.value[6].set(1, .09, .05).multiplyScalar(.85 * call); bellLamp.uniforms.uEmit.value.set(3.2, .3, .15).multiplyScalar(call);
+  if (d) { drawScreen(t); const on = T.screenOn(t), nb = T.beats.reduce((a, b) => Math.max(a, t >= b ? Math.exp(-(t - b) / .1) : 0), 0), fl = T.flatline(t);
+    S.uLP.value[6].set(.72, 1.38, -11.45); S.uLC.value[6].set(...(fl && t % .6 < .35 ? [.5, .28, .18] : [.10, .46, .30])).multiplyScalar(on ? .55 + .6 * nb : 0); screenM.uniforms.uEmit.value.setScalar(on ? 2.2 : .3); for (const k in sheets) sheets[k].visible = k === T.bedState(t); }
+  S.uIR.value = night ? 1 : 0; S.uTorch.value = night ? 1 : t > B.lights ? mix(.5, 1.5, ss(B.lunge, B.lunge + .3, t)) : mix(.3, 2.0, ss(B.blackout, B.blackout + .8, t)); if (d) S.uTorch.value = d.torch; S.uTC.value.set(...(night ? [2.6, 2.6, 2.6] : [1, .92, .74]));
   // wheelchair: parked at the wall, then in the middle of the corridor, then gone
-  const moved = t > B.bell + 1; chair.visible = !night && t < B.night; chair.position.set(moved ? mix(.28, -.02, ss(14.2, 16.6, t)) : -.95, 0, moved ? -12.2 : -12.6); chair.rotation.y = moved ? mix(1.5, .12, ss(14.2, 16.6, t)) : 1.2;
+  const moved = t > B.bell + 1; chair.visible = BED || !night && t < B.night; chair.position.set(moved ? mix(.28, -.02, ss(14.2, 16.6, t)) : -.95, 0, moved ? -12.2 : -12.6); chair.rotation.y = moved ? mix(1.5, .12, ss(14.2, 16.6, t)) : 1.2;
+  if (BED) { chair.position.set(-.95, 0, -5.4); chair.rotation.y = 1.2; }
   // the patient
+  if (d) poseFromScript(d, t, pitch, yaw, roll); else {
   const fz = T.figureZ(t); fig.visible = fz !== null && !T.isBlue(t); S.uFigZ.value = fig.visible ? fz : 99; const near = t > B.jump[2];
   const lu = ss(B.lunge, B.lunge + .7, t), tw = t > 39.5 ? 1 : 0, j = tw * (hash(Math.floor(t * 15)) > .62 ? 1 : 0) * (hash(Math.floor(t * 30)) - .5);
   const fx = mix(near ? .05 : .12, cam.position.x, lu); S.uFigX.value = fx; fig.position.set(fx + .04 * Math.sin(t * 31) * lu * (1 - ss(43.3, 43.5, t)) + j * .05, -.24 * lu, fz ?? 99); fig.rotation.set(.10 * lu, .05 * Math.sin(t * .5) + j * .3, .012 * Math.sin(t * .9) + .07 * Math.sin(t * 24) * lu);
@@ -173,14 +210,24 @@ window.renderFrame = f => {
     fig.updateMatrixWorld(true); const h = neck.localToWorld(v3(0, .11, .05)).sub(cam.position), k = ss(B.lunge + .5, B.lunge + .95, t) * .9;
     cam.rotation.set(mix(pitch, Math.atan2(h.y, Math.hypot(h.x, h.z)), k), mix(yaw, Math.atan2(-h.x, -h.z), k), roll, 'YXZ'); cam.updateMatrixWorld(); cam.getWorldDirection(S.uFwd.value); }
   S.uTilt.value = tilt * (1 - .6 * lu);
-  S.uMouth.value = ss(36.4, 37.6, t) * .35 + .85 * lu;
+  S.uMouth.value = ss(36.4, 37.6, t) * .35 + .85 * lu; }
   // exposure: the cheap auto-gain of an old camcorder
-  const ex = night ? 2.3 : t > B.lights ? mix(4.2, 2.1, ss(B.lights, B.lights + .7, t)) : mix(2.3, 3.3, ss(B.blackout, B.blackout + 1.6, t));
-  const V = { uTime: t, uG: g, uNight: +night, uBlue: +T.isBlue(t), uGrain: night ? .16 : t > B.blackout && t < B.night ? .12 : .075, uBlurAF: af(t) }; for (const k in V) U[k].value = V[k];
+  const ex = d ? d.exp : night ? 2.3 : t > B.lights ? mix(4.2, 2.1, ss(B.lights, B.lights + .7, t)) : mix(2.3, 3.3, ss(B.blackout, B.blackout + 1.6, t));
+  const V = { uTime: t, uG: g, uNight: +night, uBlue: +T.isBlue(t), uGrain: night ? .16 : (d ? T.power(t) < .01 : t > B.blackout && t < B.night) ? .12 : .075, uBlurAF: af(t) }; for (const k in V) U[k].value = V[k];
   toneM.uniforms.uExp.value = ex; osd(t, f, zoom); osdT.needsUpdate = true;
   if (!T.isBlue(t)) { S.uRefl.value = null; S.uMirror.value = 1; floor.visible = false; S.uRes.value.set(SW, SH); R.setRenderTarget(rtRefl); R.render(scene, cam); S.uRefl.value = rtRefl.texture; S.uMirror.value = 0; floor.visible = true; R.setRenderTarget(rtMain); R.render(scene, cam);
     blurM.uniforms.uT.value = rtMain.texture; blurM.uniforms.uCut.value = .32; blurM.uniforms.uD.value.set(5 / SW, 0); pass(blurM, rtB); blurM.uniforms.uT.value = rtB.texture; blurM.uniforms.uCut.value = 0; blurM.uniforms.uD.value.set(0, 5 / SH); pass(blurM, rtA); pass(toneM, rtTone); }
   pass(postM, null); return R.domElement.toDataURL('image/jpeg', .94);
 };
+// pose the patient from a story's direct() result, and lock the camera to the face when it asks
+function poseFromScript(d, t, pitch, yaw, roll) {
+  const f = d.fig; fig.visible = !!f && !T.isBlue(t); S.uFigZ.value = 99; S.uTilt.value = 0; S.uHang.value = 0; if (!f) return;
+  if (f.stand) { S.uFigZ.value = f.z; S.uFigX.value = f.x; }
+  fig.position.set(f.x, f.y, f.z); fig.rotation.set(f.rx, f.ry, 0); if (f.flip) fig.rotateY(Math.PI); neck.rotation.set(...f.neck);
+  for (const [a, el, s] of arms) { a.rotation.set(f.fwd, 0, s * f.out); el.rotation.set(f.el, 0, -s * .05); }
+  S.uMouth.value = f.mouth; S.uHang.value = f.hang; if (f.stand) S.uTilt.value = -f.neck[2];
+  if (d.lock > 0) { fig.updateMatrixWorld(true); const h = neck.localToWorld(v3(0, .15, .08)).sub(cam.position), k = d.lock * .92, turn = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI;
+    cam.rotation.set(mix(pitch, Math.atan2(h.y, Math.hypot(h.x, h.z)), k), mix(yaw, turn + Math.atan2(-h.x, -h.z), k), roll, 'YXZ'); cam.updateMatrixWorld(); cam.getWorldDirection(S.uFwd.value); }
+}
 function lerpKeysZoom(t) { return T.lerpKeys([[27, 1], [30.3, 1.3], [33, 1.45], [34.5, 1.6], [37.9, 1.7], [38.05, 1.45], [38.9, 1]], t); }
 window.ready = true;

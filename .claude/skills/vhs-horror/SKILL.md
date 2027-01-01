@@ -22,6 +22,15 @@ node render.mjs --out $OUT             # vhs_16x9.mp4, 1920x1080
 node render.mjs --out $OUT --portrait  # vhs_9x16.mp4, 1080x1920
 ```
 
+## Stories
+
+| Story | Commands | Plot |
+|---|---|---|
+| 1. Ward 4 | `audio.mjs`, `render.mjs` | Patient gets closer after every glitch, then lunges |
+| 2. The bed | `audio-bed.mjs`, `render.mjs --story bed` | Covered patient flatlines, sits up, vanishes, drops from the ceiling |
+
+Use a separate output folder for each story, because file names are the same.
+
 Render the two formats one after the other: each already uses every core.
 
 ## Files
@@ -31,10 +40,12 @@ Render the two formats one after the other: each already uses every core.
 | `timeline.js` | On-screen text, story beats, walking speed, glitches, lamp power, figure position |
 | `scene.js` | Corridor, props, patient, camera operator, on-screen display |
 | `shaders.js` | Surfaces and lighting (`FRAG`), camcorder and tape (`POST`) |
-| `audio.mjs` | Soundtrack, driven by the same beats |
+| `audio.mjs`, `audio-bed.mjs` | Soundtrack of each story, driven by its beats |
+| `synth.mjs` | Shared sound tools: filters, reverb, mastering |
+| `timeline-bed.js` | Story 2: beats, plus `direct(t)`, which scripts the camera and the patient |
 | `render.mjs` | Headless Chromium to ffmpeg |
 
-## Story beats (`B` in timeline.js)
+## Beats of story 1 (`B` in timeline.js)
 
 | Time | Beat | Why it works |
 |---|---|---|
@@ -51,9 +62,27 @@ Render the two formats one after the other: each already uses every core.
 | 42.5 | Lunge and scream | Real climax |
 | 44.0 | Blue screen, STOP | Hard silence; loops into the first frame |
 
+## Beats of story 2 (`B` in timeline-bed.js)
+
+| Time | Beat |
+|---|---|
+| 0.9 | Walk toward a covered body and a beeping monitor |
+| 9.6 | Flatline |
+| 12.0, 15.0 | Lamps out, pulse returns; lamps on, body is sitting up |
+| 17.4, 18.2 | Lamps out; lamps on, bed is empty |
+| 20.8, 24.0 | NIGHTSHOT; feet run past, camera spins round |
+| 26.4, 28.3, 30.0 | Figure far behind, close behind, gone |
+| 31.0, 35.0 | Back to the empty bed, then a slow look up |
+| 39.2 | Drops from the ceiling, face upside down |
+| 39.95, 42.8 | Camera lands on the floor; patient crawls into the lens |
+
 ## Make a different story
 
-1. Text only: edit `TEXT` (sign, door numbers, date, clock).
+For a new plot, copy `timeline-bed.js` and script it in `direct(t)`: no camera
+or patient code in `scene.js` needs to change. Then register its name where
+`scene.js` picks the timeline. To vary story 1:
+
+1. Text only (either story): edit `TEXT` (sign, door numbers, date, clock).
 2. Timing: edit `B`. Keep the order. Times written as plain numbers (`SPEED`,
    `power`, and the camera and zoom keys in `scene.js`) do not follow `B`; move them too.
 3. New place (school, hotel, tunnel): replace the props and door texture in

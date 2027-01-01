@@ -37,11 +37,14 @@ export const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; r
 export const vnoise = x => { const i = Math.floor(x), f = x - i; return mix(hash(i), hash(i + 1), f * f * (3 - 2 * f)) * 2 - 1; };
 
 // integrate the walk once: position and footstep phase
+export const makeWalk = S => {
 const N = 240, pos = [0], ph = [0];
-for (let i = 1; i <= DUR * N; i++) { const v = lerpKeys(SPEED, i / N); pos[i] = pos[i-1] + v / N; ph[i] = ph[i-1] + Math.abs(v) / (Math.abs(v) > 1.4 ? .8 : .56) / N; }
+for (let i = 1; i <= DUR * N; i++) { const v = lerpKeys(S, i / N); pos[i] = pos[i-1] + v / N; ph[i] = ph[i-1] + Math.abs(v) / (Math.abs(v) > 1.4 ? .8 : .56) / N; }
 const at = (a, t) => a[clamp(Math.round(t * N), 0, a.length - 1)];
-export const walk = t => at(pos, t), stepPhase = t => at(ph, t);
-export const stepTimes = () => { const o = []; for (let i = 1; i < ph.length; i++) if (Math.floor(ph[i]) > Math.floor(ph[i-1])) o.push(i / N); return o; };
+const walk = t => at(pos, t), stepPhase = t => at(ph, t);
+const stepTimes = () => { const o = []; for (let i = 1; i < ph.length; i++) if (Math.floor(ph[i]) > Math.floor(ph[i-1])) o.push(i / N); return o; };
+return { walk, stepPhase, stepTimes }; };
+export const { walk, stepPhase, stepTimes } = makeWalk(SPEED);
 
 // tape damage 0..1
 const HITS = [[B.start, .9, .5], [B.night, 1, .55], [B.jump[0], .7, .35], [B.jump[1], .75, .35], [B.jump[2], .9, .4], [B.lights, 1, .4], [41.3, .7, .25]];
