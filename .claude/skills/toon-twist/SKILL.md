@@ -1,6 +1,6 @@
 ---
 name: toon-twist
-description: Make a 44 s cartoon short about an old damaged object with a quiet twist: who really did it, told through speech bubbles, a cold flashback between two rivals and a warm reunion (faceless round-headed characters, 9:16, code-drawn with synthesized music). Use for /toon-twist or "helmet in the snow / who shot you" style requests.
+description: Make a 44 s cartoon short about an old damaged object with a quiet twist about who really did it, told through speech bubbles, a cold flashback between two rivals and a warm reunion (faceless round-headed characters, 9:16, code-drawn with synthesized music). Use for /toon-twist or "helmet in the snow / who shot you" style requests.
 ---
 
 # Quiet twist cartoon
