@@ -10,15 +10,15 @@ export const noise = x => { const i = Math.floor(x), f = x - i; return mix(hash(
 export const blend = (a, b, k) => typeof a === 'number' && typeof b === 'number' ? mix(a, b, k) : Array.isArray(a) && Array.isArray(b) ? a.map((v, i) => blend(v, b[i], k))
   : a && b && typeof a === 'object' && typeof b === 'object' ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(q => [q, q in a && q in b ? blend(a[q], b[q], k) : q in b ? b[q] : a[q]])) : k < .5 ? a : b;
 export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f?.(c.getContext('2d'), w, h); return c; };
-const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+export const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 export const path = (c, f) => { c.beginPath(); f(c); };
-const inked = (c, fill, lw, f, shade) => { path(c, f); c.fillStyle = fill; c.fill(); if (shade) { c.save(); c.clip(); shade(c); c.restore(); path(c, f); } c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); };
-const mul = (hex, k) => '#' + [1, 3, 5].map(i => clamp(Math.round(parseInt(hex.slice(i, i + 2), 16) * k), 0, 255).toString(16).padStart(2, '0')).join('');
+export const inked = (c, fill, lw, f, shade) => { path(c, f); c.fillStyle = fill; c.fill(); if (shade) { c.save(); c.clip(); shade(c); c.restore(); path(c, f); } c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); };
+export const mul = (hex, k) => '#' + [1, 3, 5].map(i => clamp(Math.round(parseInt(hex.slice(i, i + 2), 16) * k), 0, 255).toString(16).padStart(2, '0')).join('');
 
 // ---------- limbs ----------
-const ik = (a, b, l1, l2, bend) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), l1 + l2 - .5) || 1, q = Math.atan2(dy, dx), k = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * bend;
+export const ik = (a, b, l1, l2, bend) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), l1 + l2 - .5) || 1, q = Math.atan2(dy, dx), k = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)) * bend;
   return [[a[0] + Math.cos(q + k) * l1, a[1] + Math.sin(q + k) * l1], [a[0] + Math.cos(q) * d, a[1] + Math.sin(q) * d]]; };
-const limb = (c, a, k, b, w, col, lw) => { const go = (ox, oy) => path(c, c => { c.moveTo(a[0] + ox, a[1] + oy); c.quadraticCurveTo(mix(mix(a[0], b[0], .5), k[0], 1.25) + ox, mix(mix(a[1], b[1], .5), k[1], 1.25) + oy, b[0] + ox, b[1] + oy); });
+export const limb = (c, a, k, b, w, col, lw) => { const go = (ox, oy) => path(c, c => { c.moveTo(a[0] + ox, a[1] + oy); c.quadraticCurveTo(mix(mix(a[0], b[0], .5), k[0], 1.25) + ox, mix(mix(a[1], b[1], .5), k[1], 1.25) + oy, b[0] + ox, b[1] + oy); });
   c.lineCap = 'round'; go(0, 0); c.strokeStyle = INK; c.lineWidth = w + lw * 2; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); go(-w * .2, w * .06); c.strokeStyle = mul(col, .76); c.lineWidth = w * .5; c.stroke(); };
 
 // ---------- head: origin = centre of the skull, about 100 units radius ----------
@@ -111,8 +111,8 @@ export const rays = (c, x, y, t, a = .3, col = '255,240,190', n = 16) => { c.sav
 export const glow = (c, x, y, r, col, a = 1) => { c.save(); c.globalCompositeOperation = 'screen'; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); };
 
 // ---------- painted backgrounds (drawn once, 1600x2400, offset -260,-240) ----------
-const BW = 1600, BH = 2400, lin = (c, y0, y1, ...st) => { const g = c.createLinearGradient(0, y0, 0, y1); st.forEach(([p, q]) => g.addColorStop(p, q)); return g; };
-const brush = (c, n, cols, x0, x1, y0, y1, sx, sy, a) => { c.save(); for (let i = 0; i < n; i++) { c.globalAlpha = a * (.4 + .6 * hash(i)); c.fillStyle = cols[i % cols.length]; path(c, c => c.ellipse(mix(x0, x1, hash(i * 3 + 1)), mix(y0, y1, hash(i * 5 + 2)), sx * (.4 + hash(i + 8)), sy * (.4 + hash(i + 6)), noise(i) * .3, 0, TAU)); c.fill(); } c.restore(); };
+export const BW = 1600, BH = 2400, lin = (c, y0, y1, ...st) => { const g = c.createLinearGradient(0, y0, 0, y1); st.forEach(([p, q]) => g.addColorStop(p, q)); return g; };
+export const brush = (c, n, cols, x0, x1, y0, y1, sx, sy, a) => { c.save(); for (let i = 0; i < n; i++) { c.globalAlpha = a * (.4 + .6 * hash(i)); c.fillStyle = cols[i % cols.length]; path(c, c => c.ellipse(mix(x0, x1, hash(i * 3 + 1)), mix(y0, y1, hash(i * 5 + 2)), sx * (.4 + hash(i + 8)), sy * (.4 + hash(i + 6)), noise(i) * .3, 0, TAU)); c.fill(); } c.restore(); };
 export const BG = {
   city: c => { c.fillStyle = lin(c, 0, 1640, [0, '#0e1430'], [.6, '#27325c'], [1, '#4a4d7c']); c.fillRect(0, 0, BW, BH); brush(c, 46, ['#1b2346', '#36406c', '#141a38'], 0, BW, 60, 800, 260, 60, .35);
     for (const [lay, col, y0] of [[0, '#2b3560', 640], [1, '#1c2447', 520]]) for (let i = 0; i < 9; i++) { const x = i * 190 - 60 + lay * 70, w = 170 + 50 * hash(i + lay * 20), top = y0 + 420 * hash(i * 3 + lay * 9) * (lay ? 1 : .6); c.fillStyle = col; c.fillRect(x, top, w, 1700 - top); c.fillStyle = mul(col, .75); c.fillRect(x, top, w * .22, 1700 - top); for (let a = 0; a < 4; a++) for (let b = 0; b < 15; b++) if (hash(i * 31 + a * 7 + b * 13 + lay) > .62) { c.fillStyle = hash(a + b * 3 + i) > .25 ? '#f2c66d' : '#7fb0d8'; c.globalAlpha = lay ? .85 : .45; c.fillRect(x + 42 + a * (w - 60) / 4, top + 50 + b * 68, 20, 32); c.globalAlpha = 1; } }
