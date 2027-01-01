@@ -1,0 +1,1 @@
+{ "name": "how-it-works", "private": true, "type": "module", "dependencies": { "three": "0.170.0", "@fontsource/kanit": "5.2.8" } }
