@@ -29,6 +29,11 @@ ffmpeg -i $OUT/old-axe.mp4 -c:v libx264 -crf 24 -maxrate 9M -bufsize 18M -pix_fm
 | `synth.mjs` | Instruments, effects, mastering |
 | `toon.js` | Drawing basics, camera, film finish |
 
+Second example: "Just an Old Scope", 43 s, a duel between two snipers (`--story old-scope`,
+`music-old-scope.mjs`). Reuse from it: `rifle`, `scope`, `padlock`, `ribbon` and the `ruins` and `nest`
+sets in `doll.js`; the `lens` (view through a scope) and split-screen shots in `story-old-scope.js`;
+`shot`, `bolt` and `hush` (ticking tension) in the music file.
+
 ## Story structure
 
 | Time | Beat |
