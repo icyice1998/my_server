@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+const s = await import(`./story-${new URLSearchParams(location.search).get('story') || 'kept-going'}.js`), c = document.getElementById('c'), x = c.getContext('2d');
+window.info = { fps: s.FPS, dur: s.DUR }; window.renderFrame = f => { x.setTransform(1, 0, 0, 1, 0, 0); s.draw(x, f); return c.toDataURL('image/jpeg', .95); }; window.ready = true;
+</script>
